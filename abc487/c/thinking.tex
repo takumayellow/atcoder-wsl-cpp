@@ -1,0 +1,211 @@
+% abc487 C - Melonpan の手書きメモの再現と振り返り
+% ビルド: tools/build_thinking.sh abc487/c --preview
+\documentclass[a4paper]{article}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{handmemo}
+\usepackage{pdflscape}
+\usepackage{hyperref}
+\pagestyle{empty}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1 枚目（問題の読み取りと方針）
+\begin{landscape}
+\begin{memopagewide}{20261206\_004128.jpg}
+  % 左上: マス目の図
+  \draw[ink,hand,line width=0.7pt,rounded corners=8pt] (1.1,1.1) rectangle (4.9,5.0);
+  \foreach \gx in {1.9,2.7,3.5,4.2} {\draw[ink,hand,line width=0.6pt] (\gx,1.3) -- (\gx,4.9);}
+  \foreach \gy in {1.9,2.7,3.5,4.2} {\draw[ink,hand,line width=0.6pt] (1.2,\gy) -- (4.8,\gy);}
+  \draw[ink,hand,line width=0.7pt] (1.4,1.5) -- (4.4,4.5);
+  \hwcircle(1.5,1.6)(0.35,0.35)
+  \hwcircle(2.3,3.1)(0.35,0.35)
+  \hwcircle(4.5,4.6)(0.4,0.35)
+  \hwline(4.6,2.0)(5.5,1.6)
+  \hwunreadmark(5.5,1.6)
+  \hw(5.4,0.9){\normalsize i=0}
+  \hw(0.4,3.4){N}
+  \hwunreadmark(1.6,5.5)
+  \hw(2.4,5.5){\normalsize N}
+  \hw(5.8,3.3){N行N列 = Aij}
+
+  % 左中: 偶数番目・奇数番目
+  \hw(0.9,6.9){端，枠}
+  \hw(1.4,7.7){\normalsize even}
+  \hwstrike(0.6,8.3){odd}
+  \hw(2.2,8.3){index 番目}
+  \hwunreadmark(5.5,8.3)
+  \hw(6.2,8.3){< now}
+  \hwstrike(0.3,9.3){=}
+  \hw(2.4,9.5){odd index}
+  \hw(1.4,10.4){even index}
+  \hw(5.4,10.2){former < now}
+
+  % 左下: ジグザグの道と答え
+  \hwcircle(1.4,12.2)(0.3,0.3)
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (1.7,12.2) -- (2.4,12.2);
+  \draw[ink,hand,line width=0.7pt] (1.2,12.6) -- (1.1,13.4) -- (1.6,13.2) -- (2.0,14.5) -- (2.7,14.3)
+    -- (3.1,15.3) -- (4.0,15.4);
+  \hw(4.6,15.2){\normalsize ...}
+  \hwline(6.0,15.0)(6.0,15.8) \hwline(6.0,15.8)(6.6,15.8)
+  \hwcircle(6.9,15.8)(0.3,0.3)
+  \hw(5.0,12.2){最短距離}
+  \hw(6.6,13.4){不可 : $-1$}
+
+  % 右上: 0 index / 1 index のジグザグ
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (12.4,2.5) -- (14.2,0.9);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (14.4,1.1) -- (16.2,3.3);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (16.2,3.3) -- (17.5,1.2);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (17.7,1.8) -- (18.4,2.8);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (19.0,1.9) -- (19.4,1.2);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (19.7,1.8) -- (20.6,2.7);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (20.6,2.7) -- (21.5,0.4);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (21.7,1.1) -- (22.7,2.8);
+  \hw(11.0,1.6){\normalsize 0 index}
+  \hw(14.0,3.0){\normalsize 1 index}
+
+  % 右中: i が偶数・奇数のときの向き
+  \hw(11.8,3.9){\normalsize index}
+  \hw(12.0,4.5){\normalsize --- i : even}
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (12.8,5.8) -- (14.7,5.0);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (12.8,5.8) -- (14.4,6.7);
+  \hw(15.0,4.8){\normalsize 。}
+  \hw(15.0,6.7){\normalsize 。}
+  \hw(12.0,6.5){\normalsize i index}
+  \hw(13.5,7.4){\normalsize i : odd}
+  \hwline(16.6,3.9)(16.6,7.6)
+  \hw(17.1,4.3){if i = even :}
+  \draw[ink,hand,line width=0.7pt,rounded corners=4pt] (17.5,5.3) rectangle (19.3,7.0);
+  \draw[ink,hand,line width=0.6pt,{Stealth[length=1.3mm]}-{Stealth[length=1.3mm]}] (17.8,6.15) -- (19.0,6.15);
+  \draw[ink,hand,line width=0.6pt,{Stealth[length=1.3mm]}-{Stealth[length=1.3mm]}] (18.4,5.5) -- (18.4,6.8);
+
+  % 右下: 計算量・範囲の判定・0 の囲い
+  \hw(11.2,8.9){幅優先探索?\ \ 計算量は}
+  \hwunread(17.4,8.9){2 文字}
+  \hwm(19.6,8.9){500^2}
+  \hw(11.4,10.0){Aij : $10^6$ でかい\ \ 何か関係?\ \ 比較はできるはず}
+  \hw(13.3,10.7){\small index}
+  \hw(11.0,11.8){[0,0] $\leq$ S[i][j] $\leq$ [n,n] の判定 $\cdots$ O(1)}
+  \hwline(11.4,12.4)(15.8,12.4)
+  \draw[ink,hand,line width=0.6pt,-{Stealth[length=1.4mm]}] (12.9,13.3) -- (12.3,12.8);
+  \hwunread(13.0,13.0){2 文字}
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.8mm]}] (21.6,13.1) to[bend right=25] (20.0,12.0);
+  \hw(21.0,13.6){面倒な処理}
+  \hwstrike(10.6,14.3){for S[i][j]}
+  \hw(14.4,14.2){if i==0 : 上は行けない}
+  \hw(11.3,15.3){Aij $\geq$ 1 なので 周りの枠として 0の囲いを作る}
+
+  % 赤ペン
+  \redpen(5.6,4.5){何番目に食べるかの偶奇は、\\
+    マスの $i+j$ の偶奇で決まる\\
+    （1 歩で $i+j$ が 1 変わる）。\\
+    AC の版は {\hwlfont (y2+x2) \% 2}。\\
+    WA の版は {\hwlfont index} の偶奇}
+  \redpen(0.4,17.0){WA の版は答えを {\hwlfont index+1}（キューに入れた個数）にしていた}
+  \redpen(13.4,16.6){WA の版は、この 0 に当たると {\hwlfont break} して、\\
+    そのマスの残りの方向を見なかった（{\hwlfont [[2,1],[1,2]]} で\\
+    答え 3 のところ $-1$）}
+\end{memopagewide}
+\end{landscape}
+
+% ---------------------------------------------------------------- 2 枚目（0 で囲んだ盤面と BFS）
+\begin{landscape}
+\begin{memopagewide}{20261206\_004124.jpg}
+  \hw(1.9,0.9){\normalsize (0,0)}
+  \hw(3.8,0.9){\normalsize (1,1)}
+  \draw[ink,hand,line width=0.7pt,rounded corners=10pt] (2.3,1.4) rectangle (5.9,5.3);
+  \hwline(2.45,1.5)(2.45,5.6) \hwline(2.65,1.5)(2.65,5.6)
+  \foreach \gx in {3.4,4.0,4.6,5.2} {\draw[ink,hand,line width=0.6pt] (\gx,2.5) -- (\gx,5.0);}
+  \foreach \gy in {3.2,3.8,4.4} {\draw[ink,hand,line width=0.6pt] (3.1,\gy) -- (5.6,\gy);}
+  \hwcircle(2.9,1.9)(0.3,0.3)
+  \hw(2.75,1.9){\normalsize 0}
+  \hw(3.6,2.2){\normalsize --\ \ --\ \ 0}
+  \hw(2.55,4.9){\normalsize 0}
+  \hwline(4.3,1.4)(3.3,2.5)
+  \draw[ink,hand,line width=0.6pt,-{Stealth[length=1.4mm]}] (4.4,4.8) -- (5.4,4.8);
+  \hw(6.2,3.8){\normalsize (n,n)}
+  \hwline(5.4,4.9)(5.9,5.5)
+  \hw(5.9,5.7){\normalsize (n+1,n+1)}
+
+  \hw(1.3,6.4){0なら終了してしまう?}
+
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (1.4,8.2) -- (2.3,7.2);
+  \draw[ink,hand,line width=0.7pt,-{Stealth[length=1.6mm]}] (3.1,7.2) -- (3.8,8.1);
+  \hw(0.6,9.0){上がっていくか下がるとき}
+  \hw(0.9,9.9){if Aij = 0 : ← dead stateに確定}
+  \hw(0.2,10.9){ループの中の条件部分で排除．}
+
+  \hw(0.3,12.7){幅優先して}
+  \hwstrike(3.6,12.7){for}
+  \hw(4.8,12.7){while S[i]!}
+  \hw(8.1,12.0){\normalsize append}
+  \hw(0.7,13.8){if S[i+1] > S[i] : (S[i+1])}
+  \hw(4.4,14.8){<}
+  \hwunread(9.9,13.8){消し跡}
+
+  % 赤ペン
+  \redpen(9.0,6.4){この心配が当たった。WA の版は 0 に当たると {\hwlfont break} したので、\\
+    そのマスの残りの方向（右の次の左・下・上）を見ずに抜けた。\\
+    {\hwlfont continue} なら次の方向へ進む（AC の版）}
+  \redarrow(8.9,6.6)(8.0,6.4)
+  \redpen(9.0,9.9){0 の囲いは、ループの中で {\hwlfont if val == 0: continue} と書けば\\
+    範囲の判定を書かずに済む。メモの「ループの中の条件部分で排除」がこれ}
+  \redpen(8.6,15.6){1 列の {\hwlfont S[i]} で考えていたが、盤面ではマスごとに 4 方向。\\
+    大きい・小さいのどちらを求めるかは、行き先のマスの $i+j$ の偶奇で決まる}
+\end{memopagewide}
+\end{landscape}
+
+% ---------------------------------------------------------------- 振り返り
+\clearpage
+\section*{abc487 C --- Melonpan}
+
+\begin{itemize}
+  \item 問題: \url{https://atcoder.jp/contests/abc487/tasks/abc487_c}
+  \item 提出（2026-12-05, Python）:
+    \href{https://atcoder.jp/contests/abc487/submissions/81318944}{WA}（22:35）→
+    \href{https://atcoder.jp/contests/abc487/submissions/81324067}{AC}（23:48）
+  \item 手書き原本: \texttt{Box/Photo Backup/手書き/atcoder/abc487/c/}（\texttt{20261206\_004128.jpg}, \texttt{20261206\_004124.jpg} の 2 枚。
+    前の 2 ページが再現で、内容の流れの順に並べた。赤は後から入れた振り返り）
+\end{itemize}
+
+\subsection*{つまずき}
+WA の提出には、次の 3 つのバグがあった。AC の版では 3 つとも直っている。
+\begin{enumerate}
+  \item \textbf{枠の 0 で \texttt{break}}: 周りを 0 で囲んだのはよいが、0 に当たったときに \verb|break| して、そのマスの残りの方向を見なかった。
+    $2\times 2$ の \texttt{[[2,1],[1,2]]} では、(1,1) から右へ進んだ後、左の枠で抜けて下を見ない。右上のマスからは右の枠ですぐ抜ける。答えは 3 なのに $-1$ を出す。
+  \item \textbf{偶奇をキューに入れた回数で判定}: \verb|index|（キューに入れたマスの数）の偶奇で大小の向きを決めていた。
+    BFS ではマスを入れる順と、そのマスを何番目に食べるかは関係しない。
+  \item \textbf{答えをキューに入れた数にした}: \verb|index + 1| を出力していた。$N=1$ ではゴールに着いた印（\verb|flag|）が立たないので、答え 1 のところ $-1$ になる。
+\end{enumerate}
+$N \leq 4$、$A_{i,j} \leq 4$ のランダムな 3000 件を愚直な BFS と比べると、WA の版は 1444 件で答えが合わなかった（$2\times 2$ の全 81 通りでは 23 件）。AC の版は $2\times 2$ の全 81 通りで一致した。
+
+\subsection*{正しい考え方}
+(1,1) から 1 歩進むたびに $i+j$ が 1 変わる。そのため、マス $(i,j)$ に着いたときの番号の偶奇は $i+j$ の偶奇だけで決まる（$i+j$ が偶数なら奇数番目）。
+したがって「直前より大きいか小さいか」は行き先のマスだけで決まり、普通の BFS で最短の個数が求まる。
+
+\begin{center}
+\begin{tikzpicture}[x=1.1cm,y=-1.1cm]
+  \foreach \i in {0,1,2} \foreach \j in {0,1,2} {
+    \pgfmathtruncatemacro\s{mod(\i+\j,2)}
+    \ifnum\s=0 \fill[red!12] (\j,\i) rectangle ++(1,1); \else \fill[blue!10] (\j,\i) rectangle ++(1,1); \fi
+    \draw (\j,\i) rectangle ++(1,1);
+  }
+  \node at (0.5,0.5) {7}; \node at (1.5,0.5) {5}; \node at (2.5,0.5) {1};
+  \node at (0.5,1.5) {6}; \node at (1.5,1.5) {5}; \node at (2.5,1.5) {1};
+  \node at (0.5,2.5) {8}; \node at (1.5,2.5) {3}; \node at (2.5,2.5) {3};
+  \node[anchor=west,align=left,font=\small] at (3.4,0.7) {赤: $i+j$ が偶数 = 奇数番目（直前より大きい）};
+  \node[anchor=west,align=left,font=\small] at (3.4,1.5) {青: $i+j$ が奇数 = 偶数番目（直前より小さい）};
+  \node[anchor=west,align=left,font=\small] at (3.4,2.3) {入力例 1。左上から 7 マスで右下に着く};
+\end{tikzpicture}
+\end{center}
+
+周りを 0 で囲むと、範囲の判定は \verb|if val == 0: continue| の 1 行で済む（$A_{i,j} \geq 1$ なので 0 は盤面に出てこない）。
+答えは \verb|dist[N][N] + 1|（着かなければ $-1$）。
+
+\subsection*{次に活かすこと}
+\begin{itemize}
+  \item 方向のループの中で「このマスはだめ」と判定したら \verb|continue|。\verb|break| はループ全体を抜ける。
+  \item 「何番目か」に依存する条件は、まず盤面の座標（$i+j$ の偶奇など）で書けないかを考える。BFS の処理の順番は使えない。
+  \item 提出の前に $N=1$ と、手で答えが分かる $2\times 2$ をいくつか試す。
+\end{itemize}
+
+\end{document}

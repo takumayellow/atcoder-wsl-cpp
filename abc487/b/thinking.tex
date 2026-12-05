@@ -1,0 +1,76 @@
+% abc487 B - パン の手書きメモの再現と振り返り
+% ビルド: tools/build_thinking.sh abc487/b --preview
+\documentclass[a4paper]{article}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{handmemo}
+\usepackage{pdflscape}
+\usepackage{hyperref}
+\pagestyle{empty}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1 枚目（横長の紙）
+\begin{landscape}
+\begin{memopagewide}{20261206\_004120.jpg}
+  \hwunread(21.6,1.1){記号}
+
+  \hwm(1.6,3.3){A\left(1 + \frac{1}{2} + \cdots + \left(\frac{1}{2}\right)^{n-1}\right) \geq B}
+  \hwm(1.6,5.2){A\ \frac{1-\left(\frac{1}{2}\right)^{n}}{1-\frac{1}{2}} \geq B}
+  \hwm(1.4,7.4){2A\left(1-\left(\frac{1}{2}\right)^{n}\right) \geq B}
+  \hwm(3.4,8.9){1-\left(\frac{1}{2}\right)^{n} \geq \frac{B}{2A}}
+  \hwm(2.1,10.4){\left(\frac{1}{2}\right)^{n} \leq 1-\frac{B}{2A}}
+  \hwm(2.1,11.9){2^{n} \geq \left(1-\frac{B}{2A}\right)^{-1}}
+  \hwm(1.1,13.4){n \geq -\log_2\left(1-\frac{B}{2A}\right)}
+  \hwm(0.9,14.9){n = \ceil{\log_2\left(1-\frac{B}{2A}\right)}}
+  \hwm(0.3,16.6){n\infty : -1}
+
+  \hwline(6.6,14.4)(8.0,13.5)
+  \hwm(8.9,13.9){1-\frac{B}{2A} > 0}
+  \hwm(8.9,15.4){1 > \frac{B}{2A}}
+  \hwm(9.0,16.6){2A > B}
+
+  \redpen(12.2,14.1){$-$ が抜けている（1 つ上の行は $-\log_2$）。\\
+    提出したコードは {\hwlfont -1*math.log(1-b/(2*a),2)} で正しい}
+  \redarrow(12.1,14.6)(6.9,15.0)
+  \redpen(12.2,16.4){log の中が正になる条件 $2A>B$ を先に出し、\\
+    満たさなければ $-1$。コードの {\hwlfont if 2*a > b} がこれ}
+  \redarrow(12.1,16.6)(11.2,16.6)
+  \redpen(9.6,4.0){等比級数の和で一発。1 回目の提出（21:10）で AC}
+  \redpen(9.6,6.2){浮動小数の log でも $A,B \leq 100$ の全 $10^4$ 通りで\\
+    分数で足し上げた答えと一致（後から確かめた）}
+\end{memopagewide}
+\end{landscape}
+
+% ---------------------------------------------------------------- 振り返り
+\clearpage
+\section*{abc487 B --- パン}
+
+\begin{itemize}
+  \item 問題: \url{https://atcoder.jp/contests/abc487/tasks/abc487_b}
+  \item 提出（2026-12-05, Python, コンテスト中）:
+    \href{https://atcoder.jp/contests/abc487/submissions/81282004}{AC}（21:10）
+  \item 手書き原本: \texttt{Box/Photo Backup/手書き/atcoder/abc487/b/20261206\_004120.jpg}（前のページが再現。赤は後から入れた振り返り）
+\end{itemize}
+
+\subsection*{つまずき}
+\begin{itemize}
+  \item 提出は 1 回で AC。メモの最後の行（$n = \lceil \log_2(1-\frac{B}{2A}) \rceil$）で $-$ を落としているが、
+    コードは \verb|-1*math.log(...)| と符号つきで書いていて、答えには影響しなかった。
+  \item $A,B \leq 100$ なので、1 枚ずつ足すループでも十分間に合う。式変形は必要なかった。
+\end{itemize}
+
+\subsection*{正しい考え方}
+$n$ 枚の和は $A\left(1 + \frac12 + \cdots + \left(\frac12\right)^{n-1}\right) = 2A\left(1 - 2^{-n}\right)$ で、
+$n \to \infty$ でも $2A$ に届かない。したがって $2A \leq B$ なら $-1$、$2A > B$ なら
+$2^{-n} \leq 1 - \frac{B}{2A}$ をみたす最小の $n$、つまり $n = \left\lceil -\log_2\left(1-\frac{B}{2A}\right) \right\rceil$ が答え。
+
+浮動小数の誤差が心配なら、和を整数で持ってループで数えればよい（満足度を $2^{k}$ 倍して整数にする）。
+今回の制約では $\log$ でも全通りで一致することを確かめた。
+
+\subsection*{次に活かすこと}
+\begin{itemize}
+  \item 式変形の最後の 1 行を、1 つ上の行と符号まで見比べてから写す。
+  \item 制約が小さいときは、まず愚直なループで書けないかを考える。式で解いた場合も、ループの版と突き合わせておく。
+\end{itemize}
+
+\end{document}
