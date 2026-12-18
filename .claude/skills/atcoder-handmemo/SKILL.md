@@ -22,6 +22,7 @@ PDF は「メモの再現（原本 1 枚 = 1 ページ）」と「振り返り�
 | マクロ | 意味 |
 |--------|------|
 | `\begin{memopage}{<原本ファイル名>}` … `\end{memopage}` | 原本 1 枚ぶんの方眼紙（18 × 26 cm、左上が (0,0)、下が +y）。引数は右上に出る原本名 |
+| `\begin{memopagewide}{<原本ファイル名>}` … `\end{memopagewide}` | 横長の紙の原本用（26 × 18 cm）。`\usepackage{pdflscape}` して `\begin{landscape}` で包む |
 | `\hw(x,y){文字}` / `\hwm(x,y){数式}` | 手書きの文字 / 数式（左端を (x,y) に置く） |
 | `\hwstrike` `\hwcircle` `\hwline` `\hwbag` | 書いて消したもの・丸囲み・手で引いた線・上が開いた U 字 |
 | `\hwunread(x,y){補足}` / `\hwunreadmark(x,y)` | 読めない所（補足つきの枠 / 行の中の 1〜2 字用の「?」枠） |

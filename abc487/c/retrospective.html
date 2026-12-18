@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABC487 C の軌跡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: JAG C「Loooong Vacation の軌跡」と同じ見た目。主役は 21:00〜0:10 の時間帯の帯で、
+   段階を「コンテスト中に解く = 黄」「Claude に聞きながら直す = 緑」「コードに触れていない = 灰」で塗り分ける。
+   本文は1段組、段階ごとに「やったこと → Claude への質問 → 反例」。 */
+:root {
+  --paper: #fbfaf7;
+  --surface: #f2f0ea;
+  --ink: #1f2226;
+  --muted: #5d6168;
+  --line: #d9d6cd;
+  --holiday: #c8352b;
+  --holiday-soft: #f7dcd8;
+  --marker: #f5d94a;
+  --marker-soft: #fbefb0;
+  --best: #2f6f5e;
+  --best-soft: #d5e8e1;
+  --code-bg: #eeece5;
+
+  --f-display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", "Yu Gothic", sans-serif;
+  --f-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --f-mono: "JetBrains Mono", "Consolas", "Menlo", monospace;
+
+  --s-xs: 0.8125rem; --s-sm: 0.9rem; --s-md: 1rem; --s-lg: 1.25rem; --s-xl: 1.6rem; --s-2xl: 2.4rem;
+  --cell: 34px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #16181b; --surface: #1f2226; --ink: #e9e7e1; --muted: #a3a6ab; --line: #34373c;
+    --holiday: #ff7a6b; --holiday-soft: #4a2622; --marker: #c9ae2a; --marker-soft: #3d3616;
+    --best: #6fc4a8; --best-soft: #1f3a32; --code-bg: #1b1d20;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #16181b; --surface: #1f2226; --ink: #e9e7e1; --muted: #a3a6ab; --line: #34373c;
+  --holiday: #ff7a6b; --holiday-soft: #4a2622; --marker: #c9ae2a; --marker-soft: #3d3616;
+  --best: #6fc4a8; --best-soft: #1f3a32; --code-bg: #1b1d20;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: var(--s-md); line-height: 1.85;
+  padding-inline: 20px; padding-block: 40px 80px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section, header { display: flex; flex-direction: column; gap: 16px; }
+h1, h2 { font-family: var(--f-display); font-weight: 400; text-wrap: balance; margin: 0; line-height: 1.3; }
+h1 { font-size: var(--s-2xl); letter-spacing: 0.01em; }
+h1 .o { color: var(--holiday); }
+h2 { font-size: var(--s-xl); }
+h3 { font-size: var(--s-lg); margin: 0; font-weight: 700; }
+p { margin: 0; max-width: 40em; }
+.eyebrow { font-size: var(--s-xs); letter-spacing: 0.12em; color: var(--muted); font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
+p code, li code, td code { background: var(--code-bg); padding: 0.05em 0.35em; border-radius: 4px; }
+ul, ol { margin: 0; padding-left: 1.3em; max-width: 40em; }
+li + li { margin-top: 6px; }
+a { color: var(--best); }
+:focus-visible { outline: 2px solid var(--best); outline-offset: 2px; }
+.meta { font-size: var(--s-sm); color: var(--muted); }
+
+/* 区間の持ち方の札 */
+.conv { font-family: var(--f-mono); font-size: var(--s-xs); font-weight: 600; letter-spacing: 0; padding: 1px 8px; border-radius: 4px; color: var(--ink); }
+.conv.a { background: var(--marker-soft); box-shadow: inset 0 -3px 0 var(--marker); }
+.conv.b { background: var(--best-soft); box-shadow: inset 0 -3px 0 var(--best); }
+.conv.c { background: var(--holiday-soft); box-shadow: inset 0 -3px 0 var(--holiday); }
+
+/* 時間帯の帯 */
+.night { display: flex; flex-direction: column; gap: 10px; }
+.ruler { position: relative; height: 92px; }
+.ruler .num, .ruler .blk, .ruler .tick, .ruler .rec { position: absolute; }
+.ruler .num {
+  top: 0; transform: translateX(-50%); font-family: var(--f-mono); font-size: 12px; font-weight: 600;
+  color: var(--ink); text-decoration: none; line-height: 18px; padding-inline: 3px;
+}
+.ruler .blk { top: 22px; height: 30px; border-radius: 3px; display: block; }
+.ruler .blk.a { background: var(--marker); }
+.ruler .blk.b { background: var(--best); }
+.ruler .blk.c { background: var(--holiday); }
+.ruler .base { position: absolute; left: 0; right: 0; top: 36px; height: 2px; background: var(--line); }
+.ruler .tick { top: 56px; transform: translateX(-50%); font-family: var(--f-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ruler .tick::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--muted); }
+.ruler .rec { top: 76px; height: 14px; border-top: 1.5px solid var(--muted); font-size: 11px; color: var(--muted); line-height: 14px; white-space: nowrap; overflow: visible; padding-top: 1px; }
+.phases { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 20px; font-size: var(--s-sm); padding: 0; list-style: none; max-width: none; }
+.phases li { margin: 0; display: grid; grid-template-columns: 1.4em auto; gap: 6px; align-items: baseline; }
+.phases .n { font-family: var(--f-mono); font-weight: 600; }
+.phases a { color: var(--ink); text-decoration: none; }
+.phases a:hover { text-decoration: underline; }
+.phases .t { font-family: var(--f-mono); font-size: var(--s-xs); color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+/* 独り言 */
+.voice { display: grid; grid-template-columns: 4.2em 1fr; gap: 6px 14px; margin: 0; padding: 14px 16px; background: var(--surface); border-radius: 8px; }
+.voice dt { font-family: var(--f-mono); font-size: var(--s-sm); color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.voice dd { margin: 0; }
+.voice dd .who { font-size: var(--s-xs); font-weight: 700; color: var(--muted); letter-spacing: 0.04em; margin-right: 6px; }
+.voice-note { font-size: var(--s-xs); color: var(--muted); }
+
+/* 反例の帯 */
+.cases { display: flex; flex-direction: column; gap: 12px; }
+.case { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.case .in { font-family: var(--f-mono); font-size: var(--s-sm); color: var(--muted); min-width: 3.2em; }
+.strip { display: flex; gap: 4px; }
+.case .res { font-size: var(--s-sm); font-variant-numeric: tabular-nums; }
+.case .res b { font-family: var(--f-mono); color: var(--holiday); }
+.cell {
+  width: var(--cell); height: var(--cell); flex: none;
+  display: grid; place-items: center;
+  font-family: var(--f-mono); font-weight: 600; font-size: 15px;
+  border: 1.5px solid var(--line); border-radius: 6px; background: var(--paper); position: relative;
+}
+.cell.o { color: var(--holiday); background: var(--holiday-soft); border-color: transparent; }
+.cell.u { color: var(--ink); }
+.cell.x { color: var(--muted); background: repeating-linear-gradient(135deg, var(--surface) 0 4px, var(--line) 4px 5px); }
+.cell.inwin { box-shadow: inset 0 -10px 0 var(--marker); border-color: var(--marker); }
+.cell.best { outline: 2px solid var(--best); outline-offset: 2px; }
+
+/* 区間の持ち方の比較図 */
+.convs { display: flex; flex-direction: column; gap: 18px; background: var(--surface); border-radius: 12px; padding: 18px 20px; }
+.convrow { display: flex; flex-direction: column; gap: 6px; }
+.convrow .head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: var(--s-sm); }
+.convrow .head .who { color: var(--muted); }
+.track-scroll { overflow-x: auto; }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); column-gap: 4px; row-gap: 2px; width: max-content; }
+.idx { font-family: var(--f-mono); font-size: 11px; color: var(--muted); text-align: center; }
+.ptr { font-family: var(--f-mono); font-size: 12px; font-weight: 600; text-align: center; height: 18px; line-height: 18px; }
+.ptr.l { color: var(--best); }
+.ptr.r { color: var(--holiday); }
+
+/* 版の見比べ */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+button {
+  font-family: var(--f-body); font-size: var(--s-sm); font-weight: 700; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 6px;
+  padding: 6px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tabs .tm { font-family: var(--f-mono); font-weight: 400; font-size: var(--s-xs); margin-left: 6px; opacity: .8; }
+.vmeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; }
+.stat .k { font-size: var(--s-xs); color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
+.stat .v { font-family: var(--f-mono); font-size: var(--s-lg); font-variant-numeric: tabular-nums; }
+.stat.bad .v { color: var(--holiday); }
+.stat.ok .v { color: var(--best); }
+pre {
+  margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 8px;
+  padding: 16px 18px; font-family: var(--f-mono); font-size: 13.5px; line-height: 1.65;
+}
+pre .c { color: var(--muted); }
+pre .hl { background: var(--marker-soft); display: inline-block; width: 100%; }
+pre .bug { background: var(--holiday-soft); display: inline-block; width: 100%; }
+.vnote { font-size: var(--s-md); border-left: 3px solid var(--marker); padding-left: 12px; max-width: 40em; }
+
+table { border-collapse: collapse; font-size: var(--s-sm); }
+th, td { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 700; font-size: var(--s-xs); letter-spacing: 0.04em; white-space: nowrap; }
+td:first-child { font-family: var(--f-mono); font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+
+.kinds { display: grid; gap: 20px; }
+.kind { display: grid; grid-template-columns: 2.2em 1fr; gap: 4px 12px; }
+.kind .k { font-family: var(--f-display); font-size: var(--s-xl); line-height: 1.2; color: var(--muted); grid-row: span 2; }
+
+@media (max-width: 480px) {
+  :root { --cell: 28px; }
+  h1 { font-size: 1.9rem; }
+  .convs { padding: 14px; }
+  .voice { grid-template-columns: 1fr; gap: 0 0; }
+  .voice dd + dt { margin-top: 10px; }
+}
+
+code, pre, .mono { font-variant-ligatures: none; }
+
+/* 2×2 の反例 */
+.g2 { display: grid; grid-template-columns: repeat(2, var(--cell)); gap: 4px; }
+.g2 .cell { font-size: 14px; }
+.g2 .cell.s { box-shadow: inset 0 -6px 0 var(--best-soft); }
+.g2 .cell.g { box-shadow: inset 0 -6px 0 var(--marker-soft); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--s-xs); color: var(--muted); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sw.a { background: var(--marker); } .sw.b { background: var(--best); } .sw.c { background: var(--line); }
+.ruler .blk.c { background: var(--line); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow"><span>AtCoder Beginner Contest 487 · Problem C</span><span>2026-12-05 のコンテスト</span></div>
+  <h1>Melonpan の軌跡</h1>
+  <p>C 問題を Python の BFS で書いてコンテスト中に WA になり、コンテストの後に Claude に聞きながら直して AC するまでの一晩の記録です。vim の undo の履歴、Claude とのやり取り、画面録画、提出の記録から起こしました。WA の版から AC の版まで 6 つの版があり、踏んだバグは 6 つです。</p>
+  <p>録画の音声には、この問題についての独り言が入っていませんでした。コンテスト中に拾えたのは 3 語だけで、コンテスト後は別件の通話です。そのため考えの流れは、Claude に打った質問の文面と、その直後の書き換えから取っています。</p>
+</header>
+
+<section aria-labelledby="h-night">
+  <div class="eyebrow">全体</div>
+  <h2 id="h-night">21:00 から 0:07 まで</h2>
+  <div class="legend">
+    <span><span class="sw a"></span>コンテスト中に解く</span>
+    <span><span class="sw b"></span>Claude に聞きながら直す</span>
+    <span><span class="sw c"></span>コードに触れていない</span>
+  </div>
+  <div class="night">
+    <div class="ruler" id="ruler" role="img" aria-label="21時から0時10分までの時間帯。段階1と2は21:00から22:35、段階3は22:35から22:42、段階4は23:17まで、段階5から7は23:17から23:48、段階8は0:07まで"></div>
+    <ol class="phases" id="phase-list"></ol>
+  </div>
+</section>
+
+<section id="p1" aria-labelledby="h-p1">
+  <div class="eyebrow"><span>段階 1</span><span class="mono">21:00〜21:12</span></div>
+  <h2 id="h-p1">A・B</h2>
+  <p>A を 21:02、B を 21:10 に、どちらも 1 回で AC しました。B の考え方は手書きのメモを起こした <code>b/thinking.pdf</code> にあります。</p>
+</section>
+
+<section id="p2" aria-labelledby="h-p2">
+  <div class="eyebrow"><span>段階 2</span><span class="mono">21:12〜22:35</span><span>版 00</span></div>
+  <h2 id="h-p2">C を書いて WA</h2>
+  <p>21:09 に問題文を開き、21:33 ごろから書き始めました。元にしたのは迷路の BFS の写しで、使わない入力の部分（<code>R, C</code>、<code>sy, sx</code>、<code>G = [input() ...]</code>）を <code>"""</code> で囲んで残しています。盤の周りを 0 で囲む 1-index の持ち方にし、<code>dist</code> で訪問済みを管理しました。</p>
+  <p>食べる順の偶奇は、キューに入れたマスの総数 <code>index</code> で判定し、答えも <code>index+1</code> で出していました。22:35 に提出して WA。コンテストは 22:40 に終わりました。</p>
+</section>
+
+<section id="p3" aria-labelledby="h-p3">
+  <div class="eyebrow"><span>段階 3</span><span class="mono">22:35〜22:42</span><span>版 01</span></div>
+  <h2 id="h-p3">デバッグ表示と Claude の指摘</h2>
+  <p>22:37 に <code>first.py</code> を実行し、22:38 に print のコメントを外しました。22:41 に Claude がコードを読んで、バグを 3 つ挙げています。</p>
+  <ol>
+    <li>盤外のマスで <code>break</code> している。4 方向のループごと抜けるので、(1,1) では 2 番目の「左」で抜けて「下」を見ない</li>
+    <li>偶奇の判定に <code>index</code> を使っている。BFS では別々の経路のマスが混ざるので、何番目に食べたかとは関係が無い</li>
+    <li>等しいかたさのマスに移れる。答えも <code>index+1</code> ではなく <code>dist[N][N]+1</code></li>
+  </ol>
+  <div class="cases">
+    <div class="case"><span class="in">N = 2</span><div class="g2" data-g="2,1,1,2" aria-label="2 1 / 1 2"></div><span class="res">正解 3 / 版 00・01 は <b>−1</b>。右（1）へ進めるのに、左を見た時点で break する</span></div>
+  </div>
+</section>
+
+<section id="p4" aria-labelledby="h-p4">
+  <div class="eyebrow"><span>段階 4</span><span class="mono">22:42〜23:17</span></div>
+  <h2 id="h-p4">配信と順位表</h2>
+  <p>解説の一覧を開いたあと、コンテスト後の配信・成績表・順位表を見ていました。この 35 分のあいだ、<code>first.py</code> は変わっていません。</p>
+</section>
+
+<section id="p5" aria-labelledby="h-p5">
+  <div class="eyebrow"><span>段階 5</span><span class="mono">23:17〜23:24</span><span>版 02</span></div>
+  <h2 id="h-p5">break を continue に</h2>
+  <p>23:17 に vim で <code>first.py</code> を開き直し、まず <code>continue</code> の意味を確かめました。1 分後の 23:23 に <code>break</code> を <code>continue</code> に書き換えています。</p>
+  <dl class="voice">
+    <dt>23:22</dt><dd>continueって無視して続けるってこと？</dd>
+  </dl>
+  <p>この版は 00 より不一致が増えます（1404 → 2011 件）。盤外で抜けなくなって探索が広がった一方、等号と大小の向きはそのままなので、「答えが −1 なのに数を出す」が 110 件から 731 件に増えました。</p>
+  <div class="cases">
+    <div class="case"><span class="in">N = 2</span><div class="g2" data-g="1,1,1,1" aria-label="1 1 / 1 1"></div><span class="res">正解 −1 / 版 02 は <b>4</b>。同じかたさのマスへ進めてしまう</span></div>
+  </div>
+</section>
+
+<section id="p6" aria-labelledby="h-p6">
+  <div class="eyebrow"><span>段階 6</span><span class="mono">23:24〜23:38</span><span>版 03</span></div>
+  <h2 id="h-p6">等号と偶奇</h2>
+  <p>まず <code>dist</code> が何を数えているかを聞き、「動いた回数で、食べたマスの数とは 1 ずれる」と確かめました。次に、否定で書けば等号の扱いが自然に決まることに気づいています。等しいかたさは入力例 2 に実際に出ます。</p>
+  <dl class="voice">
+    <dt>23:28</dt><dd>dist[y][x]がいまいちわからない スタート地点では1番目ってのは？最後はどうなってるの？</dd>
+    <dt>23:31</dt><dd>そうか，否定で場合分け if notを実際にしてるわけだから，逆に等号も必要なのか</dd>
+    <dt>23:34</dt><dd>if notで書けばよいってことだね</dd>
+    <dt>23:35</dt><dd>i+jのはどう実装する？</dd>
+  </dl>
+  <p>23:35 に条件を <code>if not ...: continue</code> の形にし、23:36〜23:37 に偶奇の判定を <code>index</code> → <code>(i+j)</code> → <code>(y2 + x2)</code> と書き換えました。ただ、<code>if not</code> に直したときに大小の向きを 2 か所とも逆にしています。23:36 の Claude の答えには正しい向き（和が偶数のマスは前より大きい）が書かれていましたが、直したのは偶奇の判定だけでした。</p>
+  <div class="cases">
+    <div class="case"><span class="in">N = 2</span><div class="g2" data-g="1,1,2,1" aria-label="1 1 / 2 1"></div><span class="res">正解 −1 / 版 03 は <b>3</b>。1 → 2 → 1 と、逆の向きでゴールに着く</span></div>
+  </div>
+</section>
+
+<section id="p7" aria-labelledby="h-p7">
+  <div class="eyebrow"><span>段階 7</span><span class="mono">23:38〜23:48</span><span>版 04・05</span></div>
+  <h2 id="h-p7">向きと出力を直して AC</h2>
+  <dl class="voice">
+    <dt>23:39</dt><dd>なんか今合わないけど何が問題</dd>
+    <dt>23:42</dt><dd>まだなんか問題残ってる？</dd>
+  </dl>
+  <p>2 回とも Claude から 3 つずつ指摘が返りました。1 回目は「大小の向きが 2 か所とも逆・出力が <code>index+1</code> のまま・デバッグ出力が残っている」。23:41 に <code>if</code> 側の向きと出力を直しました（版 04）。2 回目は「<code>else</code> 側の向きが逆のまま・<code>flag</code> で判定すると N = 1 で −1 になる・print が残っている」。このとき Claude はランダム 500 件で全探索と比べています。</p>
+  <div class="cases">
+    <div class="case"><span class="in">N = 2</span><div class="g2" data-g="1,1,2,3" aria-label="1 1 / 2 3"></div><span class="res">正解 −1 / 版 04 は <b>3</b>。else 側だけ向きが逆</span></div>
+    <div class="case"><span class="in">N = 1</span><div class="g2" data-g="1" aria-label="1" style="grid-template-columns: var(--cell)"></div><span class="res">正解 1 / 版 00〜04 は <b>−1</b>。flag は (N,N) へ移動したときしか立たない</span></div>
+  </div>
+  <p>23:45 に <code>else</code> 側を直し、<code>flag</code> を消して出力を <code>-1 if dist[n][n]==-1 else dist[n][n]+1</code> にしました（版 05）。23:47 に <code>main.py</code> へ移してデバッグ用の print を消し、23:48 に提出して AC です。</p>
+</section>
+
+<section id="p8" aria-labelledby="h-p8">
+  <div class="eyebrow"><span>段階 8</span><span class="mono">23:48〜0:07</span></div>
+  <h2 id="h-p8">BFS と道順の数</h2>
+  <p>AC の後、BFS の中で何が起きているかを聞きました。キューに入るのは座標だけで、<code>dist</code> は別の表であること、書く前に −1 かを確かめるので上書きされないこと、最初に (N,N) に書かれた値が最小になることを確かめています。</p>
+  <dl class="voice">
+    <dt>23:51</dt><dd>キューにどう入っていってどう管理されてるのかがいまいちわからない</dd>
+    <dt>23:59</dt><dd>nH2になっちゃうから組み合わせ爆発が起こるのか？</dd>
+    <dt>0:05</dt><dd>うん？結局これは何を数えてるんだ？</dd>
+    <dt>0:06</dt><dd>まぁいいや で，これが結局2n!が爆発するってこと？</dd>
+  </dl>
+  <p>全探索が無理な理由は、右と下だけの道順でも C(2N−2, N−1) 通りあり、N = 500 では約 10<sup>298</sup> になるから、という話で終わりました。道順の数え方そのものは、納得しないまま残っています。</p>
+</section>
+
+<section aria-labelledby="h-ver">
+  <div class="eyebrow">コード</div>
+  <h2 id="h-ver">版を見比べる</h2>
+  <p>undo の履歴から取り出した 6 つの版の、BFS のループと出力の部分です。赤い行が誤り、黄色の行が前の版から変えた所です。デバッグ用の print とコメントは省きました。不一致の件数は、小さい入力 3083 件（N = 1 の 2 件、2×2 で値 1〜3 の全 81 通り、N ≤ 4・値 ≤ 4 のランダム 3000 件）を全探索と比べた数です。</p>
+  <div class="tabs" role="tablist" id="ver-tabs"></div>
+  <div class="vmeta" id="ver-meta"></div>
+  <p class="vnote" id="ver-note"></p>
+  <pre id="ver-code" role="tabpanel"></pre>
+</section>
+
+<section aria-labelledby="h-bugs">
+  <div class="eyebrow">一覧</div>
+  <h2 id="h-bugs">踏んだバグ</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>版</th><th>症状</th><th>直し方</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>00〜01</td><td>盤外のマスで <code>break</code> し、残りの方向を見ない。<code>2 1 / 1 2</code> で −1（正解 3）</td><td><code>continue</code> にする（02）</td></tr>
+        <tr><td>2</td><td>00〜02</td><td>偶奇を <code>index</code>（キューに入れた総数）で判定する</td><td>移動先のマスの <code>(y2 + x2) % 2</code> で判定する（03）</td></tr>
+        <tr><td>3</td><td>00〜02</td><td>等しいかたさのマスに移れる。<code>1 1 / 1 1</code> で 4（正解 −1、02）</td><td><code>if not (真に大きい／小さい): continue</code> で書く（03）</td></tr>
+        <tr><td>4</td><td>03〜04</td><td>大小の向きが逆（04 は <code>else</code> 側だけ）。<code>1 1 / 2 3</code> で 3（正解 −1、04）</td><td>和が偶数なら前より大きい、奇数なら前より小さい、にそろえる（05）</td></tr>
+        <tr><td>5</td><td>00〜03</td><td>答えを <code>index+1</code> で出す</td><td><code>dist[n][n]+1</code> にする（04）</td></tr>
+        <tr><td>6</td><td>00〜04</td><td><code>flag</code> が (N,N) へ移動したときしか立たず、N = 1 で −1</td><td><code>flag</code> を消し、<code>dist[n][n]</code> が −1 かで判定する（05）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-kinds">
+  <div class="eyebrow">まとめ</div>
+  <h2 id="h-kinds">詰まり方の型</h2>
+  <div class="kinds">
+    <div class="kind"><span class="k" aria-hidden="true">1</span><h3>写した部品を読み替えていない</h3><p>迷路の BFS は「盤外なら次の方向へ」「何手目かは dist」で書けるのに、盤外で <code>break</code>、偶奇は <code>index</code> と、写した部品の意味を確かめずに組んでいた。23:22 の <code>continue</code> の質問と 23:28 の <code>dist</code> の質問は、どちらもこの時点で意味を確かめている。</p></div>
+    <div class="kind"><span class="k" aria-hidden="true">2</span><h3>否定に直すときに向きを取り違える</h3><p><code>if not</code> で書くと決めた直後の書き換えで、2 か所とも大小を逆にした。<code>if</code> 側は <code>map[y2][x2] … map[y][x]</code>、<code>else</code> 側は <code>map[y][x] … map[y2][x2]</code> と左右の並びが違い、取り違えが見えにくかった。</p></div>
+    <div class="kind"><span class="k" aria-hidden="true">3</span><h3>「まだある？」で進める</h3><p>23:39 と 23:42 の 2 回とも、Claude から 3 つずつ指摘が返った。小さい入力を全探索と比べたのは Claude の側で、自分で比べた記録は無い。</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-next">
+  <div class="eyebrow">次に</div>
+  <h2 id="h-next">本番で同じことをするなら</h2>
+  <ul>
+    <li>写した BFS を使うときは、<code>continue</code> / <code>break</code> と <code>dist</code> の意味を、書く前に 1 行ずつ確かめる。</li>
+    <li>条件を <code>if not</code> に直すときは、移動先を左に置く形（<code>移動先 &gt; 今</code> / <code>移動先 &lt; 今</code>）にそろえてから否定する。</li>
+    <li>サンプルが通ったら、2×2 の全通りを全探索と比べる手順を自分で回す。2×2 の 81 通りだけで、版 00〜04 はどれも反例が出る。</li>
+    <li>右と下だけの道順の数 C(2N−2, N−1) を、小さい N で数えて確かめる。</li>
+  </ul>
+  <p class="meta">リポジトリの <code>abc487/c/</code> に、段階ごとの記録 <code>trajectory.md</code>、Claude への質問の記録 <code>minutes.md</code>、途中の版 <code>history/</code>、手書きメモを起こした <code>thinking.pdf</code> があります。</p>
+</section>
+
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  // 時間帯の帯（21:00 からの分、全体 190 分）
+  const phases = [
+    { n: 1, a: 0, b: 12, k: 'a', t: 'A・B', at: '21:00' },
+    { n: 2, a: 12, b: 95, k: 'a', t: 'C を書いて WA', at: '21:12' },
+    { n: 3, a: 95, b: 102, k: 'b', t: 'デバッグ表示と Claude の指摘', at: '22:35' },
+    { n: 4, a: 102, b: 137, k: 'c', t: '配信と順位表', at: '22:42' },
+    { n: 5, a: 137, b: 144, k: 'b', t: 'break を continue に', at: '23:17' },
+    { n: 6, a: 144, b: 158, k: 'b', t: '等号と偶奇', at: '23:24' },
+    { n: 7, a: 158, b: 168, k: 'b', t: '向きと出力を直して AC', at: '23:38' },
+    { n: 8, a: 168, b: 187, k: 'c', t: 'BFS と道順の数', at: '23:48' },
+  ];
+  const TOTAL = 190;
+  const pct = (m) => (m / TOTAL * 100).toFixed(3) + '%';
+  const ruler = $('ruler');
+  const base = document.createElement('div'); base.className = 'base'; ruler.append(base);
+  phases.forEach((p) => {
+    const blk = document.createElement('a');
+    blk.className = 'blk ' + p.k; blk.href = '#p' + p.n;
+    blk.style.left = pct(p.a); blk.style.width = pct(p.b - p.a);
+    blk.setAttribute('aria-label', `段階 ${p.n} ${p.t}`);
+    const num = document.createElement('a');
+    num.className = 'num'; num.href = '#p' + p.n; num.textContent = p.n;
+    num.style.left = pct((p.a + p.b) / 2);
+    ruler.append(blk, num);
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = p.n;
+    const body = document.createElement('span');
+    const link = document.createElement('a'); link.href = '#p' + p.n; link.textContent = p.t;
+    const tm = document.createElement('span'); tm.className = 't'; tm.textContent = p.at;
+    body.append(link, tm); li.append(n, body);
+    $('phase-list').append(li);
+  });
+  [[0, '21:00'], [60, '22:00'], [120, '23:00'], [180, '0:00']].forEach(([m, s]) => {
+    const t = document.createElement('div'); t.className = 'tick';
+    t.style.left = pct(m); t.textContent = s;
+    if (m === 0) t.style.transform = 'none';
+    ruler.append(t);
+  });
+  [[0, 100, 'コンテスト（〜22:40）']].forEach(([a, b, s]) => {
+    const r = document.createElement('div'); r.className = 'rec';
+    r.style.left = pct(a); r.style.width = pct(b - a); r.textContent = s;
+    ruler.append(r);
+  });
+
+  // 盤面の反例（左上がスタート、右下がゴール）
+  document.querySelectorAll('.g2[data-g]').forEach((el) => {
+    const vals = el.dataset.g.split(',');
+    vals.forEach((v, i) => {
+      const c = document.createElement('div');
+      c.className = 'cell' + (i === 0 ? ' s' : '') + (i === vals.length - 1 && i > 0 ? ' g' : '');
+      c.textContent = v;
+      el.append(c);
+    });
+  });
+
+  // 版の見比べ（history/ の各版から生成）
+  const versions = [
+ {
+  "id": "v00",
+  "label": "00",
+  "time": "22:35",
+  "diff": 1404,
+  "first": "2 1 / 1 2 → −1（正解 3）",
+  "note": "22:35 に提出して WA になった版。盤外で break し、偶奇を index で判定し、答えを index+1 で出す。",
+  "file": "history/00_wa_submitted.py",
+  "bug": [
+   10,
+   12,
+   13,
+   15,
+   22,
+   23,
+   24
+  ],
+  "hl": [],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            break\n\n        if index % 2 == 0:\n            if map[y2][x2] > map[y][x]: continue\n        else:\n            if map[y][x] > map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nif flag == True:\n    print(index+1)\nelse: print(-1)"
+ },
+ {
+  "id": "v01",
+  "label": "01",
+  "time": "22:38",
+  "diff": 1404,
+  "first": "2 1 / 1 2 → −1（正解 3）",
+  "note": "00 のデバッグ用 print のコメントを外しただけで、答えは 00 と同じ。22:41 に Claude がこの版を読んだ。",
+  "file": "history/01_debug_2238.py",
+  "bug": [
+   10,
+   12,
+   13,
+   15,
+   22,
+   23,
+   24
+  ],
+  "hl": [],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            break\n\n        if index % 2 == 0:\n            if map[y2][x2] > map[y][x]: continue\n        else:\n            if map[y][x] > map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nif flag == True:\n    print(index+1)\nelse: print(-1)"
+ },
+ {
+  "id": "v02",
+  "label": "02",
+  "time": "23:23",
+  "diff": 2011,
+  "first": "1 1 / 1 1 → 4（正解 −1）",
+  "note": "break を continue にした版。盤外で抜けなくなって探索が広がり、等号と向きの誤りが表に出て不一致が増えた。",
+  "file": "history/02_break_to_continue_2323.py",
+  "bug": [
+   12,
+   13,
+   15,
+   22,
+   23,
+   24
+  ],
+  "hl": [
+   10
+  ],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            continue\n\n        if index % 2 == 0:\n            if map[y2][x2] > map[y][x]: continue\n        else:\n            if map[y][x] > map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nif flag == True:\n    print(index+1)\nelse: print(-1)"
+ },
+ {
+  "id": "v03",
+  "label": "03",
+  "time": "23:37",
+  "diff": 1737,
+  "first": "1 1 / 2 1 → 3（正解 −1）",
+  "note": "偶奇をマスの位置で判定し、if not で書いた版。等号は直ったが、大小の向きが 2 か所とも逆。",
+  "file": "history/03_parity_by_cell_2337.py",
+  "bug": [
+   13,
+   15,
+   22,
+   23,
+   24
+  ],
+  "hl": [
+   12,
+   13,
+   15
+  ],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            continue\n\n        if (y2 + x2) % 2 == 0:\n            if not map[y2][x2] < map[y][x]: continue\n        else:\n            if not map[y][x] < map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nif flag == True:\n    print(index+1)\nelse: print(-1)"
+ },
+ {
+  "id": "v04",
+  "label": "04",
+  "time": "23:42",
+  "diff": 1366,
+  "first": "1 1 / 2 3 → 3（正解 −1）",
+  "note": "if 側の向きと出力を直した版。else 側の向きと、flag による N = 1 の誤りが残っている。",
+  "file": "history/04_answer_dist_2342.py",
+  "bug": [
+   15,
+   22,
+   23
+  ],
+  "hl": [
+   13,
+   24
+  ],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            continue\n\n        if (y2 + x2) % 2 == 0:\n            if not map[y2][x2] > map[y][x]: continue\n        else:\n            if not map[y][x] < map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nif flag == True:\n    print(dist[n][n]+1)\nelse: print(-1)"
+ },
+ {
+  "id": "v05",
+  "label": "05",
+  "time": "23:46",
+  "diff": 0,
+  "first": "なし",
+  "note": "正解の版。flag を立てる行は残っているが、出力には使っていない。デバッグ用の print を消したものが 23:48 の AC の提出と同じになる。",
+  "file": "history/05_final_2346.py",
+  "bug": [],
+  "hl": [
+   15,
+   23
+  ],
+  "code": "while len(Q) > 0:\n    y, x = Q.popleft()\n\n    for dy, dx in dirc:\n        y2 = y + dy\n        x2 = x + dx\n        val = map[y2][x2]\n\n        if val == 0:\n            continue\n\n        if (y2 + x2) % 2 == 0:\n            if not map[y2][x2] > map[y][x]: continue\n        else:\n            if not map[y][x] > map[y2][x2]: continue\n\n        if dist[y2][x2] == -1:\n          dist[y2][x2] = dist[y][x] + 1\n          Q.append([y2, x2])\n          index += 1\n\n        if y2 == n and x2 == n: flag = True\nprint(-1 if dist[n][n]==-1 else dist[n][n]+1)"
+ }
+];
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const stat = (k, v, cls = '') => {
+    const d = document.createElement('div'); d.className = 'stat ' + cls;
+    const a = document.createElement('span'); a.className = 'k'; a.textContent = k;
+    const b = document.createElement('span'); b.className = 'v'; b.textContent = v;
+    d.append(a, b); return d;
+  };
+  function show(v) {
+    versions.forEach((w) => $('tab-' + w.id).setAttribute('aria-selected', String(w === v)));
+    $('ver-code').setAttribute('aria-labelledby', 'tab-' + v.id);
+    $('ver-meta').replaceChildren(
+      stat('時刻', v.time),
+      stat('不一致 / 3083 件', String(v.diff), v.diff ? 'bad' : 'ok'),
+      stat('2×2 の最初の反例', v.first),
+    );
+    $('ver-note').textContent = v.note;
+    $('ver-code').innerHTML = `<span class="c"># ${esc(v.file)}</span>\n` + v.code.split('\n').map((line, i) => {
+      const cls = v.bug.includes(i + 1) ? 'bug' : v.hl.includes(i + 1) ? 'hl' : '';
+      return cls ? `<span class="${cls}">${esc(line) || ' '}</span>` : esc(line);
+    }).join('\n');
+  }
+  versions.forEach((v) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'tab-' + v.id;
+    b.setAttribute('aria-controls', 'ver-code');
+    b.textContent = v.label;
+    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = v.time;
+    b.append(tm);
+    b.addEventListener('click', () => show(v));
+    $('ver-tabs').append(b);
+  });
+  show(versions[0]);
+})();
+</script>
+</body>
+</html>

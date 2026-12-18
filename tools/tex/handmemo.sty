@@ -11,6 +11,7 @@
 %     \redpen(12,5){ここが WA の原因}          % 後から見返して入れる赤ペン
 %     \redarrow(11.8,5)(8,4.2)                 % 赤ペンの矢印
 %   \end{memopage}
+%   横長の紙は memopagewide（26 × 18 cm）。pdflscape の landscape 環境で包む
 %
 % 見た目の方針: 原本にあるもの = 黒インク、原本に無い後からの指摘 = 赤ペン、読めない所 = 灰色の枠。
 % 赤と黒を混ぜないことで「そのとき考えたこと」と「振り返り」が一目で分かれる。
@@ -56,16 +57,25 @@
   hwnode/.style={anchor=west,inner sep=1pt,text=ink,font=\hwfont\Large},
 }
 
-\newenvironment{memopage}[1]{%
+% \hm@paper{幅}{高さ}{原本名}: 方眼紙（5 mm）を描いて tikzpicture を開く
+\def\hm@paper#1#2#3{%
   \clearpage\thispagestyle{empty}\MTversion{hand}%
   \noindent\begin{tikzpicture}[x=1cm,y=-1cm]
-    % 紙と方眼（5 mm）
-    \fill[paper] (0,0) rectangle (18,26);
-    \foreach \gx in {0.5,1,...,17.5} {\draw[gridline,line width=0.2pt] (\gx,0) -- (\gx,26);}
-    \foreach \gy in {0.5,1,...,25.5} {\draw[gridline,line width=0.2pt] (0,\gy) -- (18,\gy);}
-    \draw[gridline!60!black,line width=0.3pt] (0,0) rectangle (18,26);
-    \node[anchor=north east,font=\footnotesize\ttfamily,text=gray] at (17.9,0.1) {原本: #1};
-}{%
+    \fill[paper] (0,0) rectangle (#1,#2);
+    \pgfmathsetmacro\hm@w{#1-0.5}\pgfmathsetmacro\hm@h{#2-0.5}%
+    \foreach \gx in {0.5,1,...,\hm@w} {\draw[gridline,line width=0.2pt] (\gx,0) -- (\gx,#2);}
+    \foreach \gy in {0.5,1,...,\hm@h} {\draw[gridline,line width=0.2pt] (0,\gy) -- (#1,\gy);}
+    \draw[gridline!60!black,line width=0.3pt] (0,0) rectangle (#1,#2);
+    \node[anchor=north east,font=\footnotesize\ttfamily,text=gray] at (#1-0.1,0.1) {原本: #3};
+}
+
+\newenvironment{memopage}[1]{\hm@paper{18}{26}{#1}}{%
+  \end{tikzpicture}\clearpage\MTversion{normal}
+}
+
+% 横長の紙に書いた原本用（26 × 18 cm）。thinking.tex で \usepackage{pdflscape} し、
+% \begin{landscape} ... \end{landscape} で包むとページが横向きになる
+\newenvironment{memopagewide}[1]{\hm@paper{26}{18}{#1}}{%
   \end{tikzpicture}\clearpage\MTversion{normal}
 }
 
